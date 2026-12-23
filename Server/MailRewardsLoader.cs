@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 using SPTarkov.Common.Models.Logging;
 using SPTarkov.DI.Annotations;
 using SPTarkov.Server.Core.DI;
@@ -15,7 +16,7 @@ public class MailRewardsLoader(ISptLogger<MailRewardsLoader> logger) : IOnLoad
     public Task OnLoadAsync(CancellationToken cancellationToken)
     {
         new IsInGameTraderPatch().Enable();
-        logger.Success("BTR/Lightkeeper quest rewards will be delivered by trader message.");
+        logger.Success("Skipper - Extended: BTR/Lightkeeper quest rewards will be delivered by trader message.");
         return Task.CompletedTask;
     }
 }
