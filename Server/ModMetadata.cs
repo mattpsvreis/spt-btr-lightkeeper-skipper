@@ -8,11 +8,11 @@ namespace Dark.BTRLightkeeperSkipper.Server;
 
 public record ModMetadata : IModMetadata
 {
-    public string ModGuid { get; init; } = "com.dark.btrlightkeeperskipper.server";
+    public string ModGuid { get; init; } = "com.dark.skipperextended.server";
     public string Name { get; init; } = "Skipper - Extended";
     public string Author { get; init; } = "Dark";
     public List<string>? Contributors { get; init; } = ["Kaz", "Terkoiz"];
-    public Version Version { get; init; } = new("3.0.0");
+    public Version Version { get; init; } = new("2.0.0");
     public Range SptVersion { get; init; } = new("~5.0.0");
     public bool HasPrepatcher { get; init; }
     public List<string>? Incompatibilities { get; init; }

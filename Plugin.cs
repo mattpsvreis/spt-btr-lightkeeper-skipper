@@ -23,9 +23,9 @@ namespace Dark.BTRLightkeeperSkipper
     [BepInProcess("EscapeFromTarkov.exe")]
     public class Plugin : BasePlugin
     {
-        public const string PluginGuid = "com.dark.btrlightkeeperskipper";
+        public const string PluginGuid = "com.dark.skipperextended";
         public const string PluginName = "Skipper - Extended";
-        public const string PluginVersion = "3.0.0";
+        public const string PluginVersion = "2.0.0";
 
         internal const string SkipButtonName = "BTRLightkeeperSkipper_SkipButton";
         internal const string FinishButtonName = "BTRLightkeeperSkipper_FinishButton";
