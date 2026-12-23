@@ -1,12 +1,10 @@
 using System;
 using System.Collections;
 using System.Linq;
-using System.Reflection;
 using Dark.BTRLightkeeperSkipper.Patches;
-using EFT;
 using EFT.Quests;
 using EFT.UI;
-using HarmonyLib;
+using SPTushonka.Reflection.Il2Cpp;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -14,7 +12,6 @@ namespace Dark.BTRLightkeeperSkipper
 {
     internal static class QuestSkipService
     {
-        private static Type _underlyingQuestControllerType;
         private static DefaultUIButton _buttonTemplate;
 
         internal static void CacheButtonTemplate(DefaultUIButton button)
@@ -98,7 +95,6 @@ namespace Dark.BTRLightkeeperSkipper
 
             Plugin.Logger.LogDebug($"Skipping condition {condition.id} on quest {quest.Id} to value {condition.value}");
 
-            // Force condition checkers to report the goal value as current progress.
             quest.ProgressCheckers[condition].SetCurrentValueGetter(_ => condition.value);
             SetConditionCurrentValue(questController, quest, condition);
         }
@@ -117,19 +113,19 @@ namespace Dark.BTRLightkeeperSkipper
                 return;
             }
 
-            if (Plugin.Instance == null)
+            if (Plugin.Host == null)
             {
-                Plugin.Logger.LogError("Plugin instance missing; cannot finish quest on main thread.");
+                Plugin.Logger.LogError("Plugin host missing; cannot finish quest on main thread.");
                 return;
             }
 
             Plugin.Logger.LogInfo($"Finishing quest {quest.Id} ({quest.Template?.Name}) from Tasks menu");
-            Plugin.Instance.StartCoroutine(FinishQuestAndRefreshTasks(questController, quest));
+            Plugin.Host.StartCoroutine(FinishQuestAndRefreshTasks(questController, quest));
         }
 
         private static IEnumerator FinishQuestAndRefreshTasks(QuestController questController, Quest quest)
         {
-            var finishTask = questController.FinishQuest(quest, runNetworkTransaction: true);
+            var finishTask = questController.FinishQuest(quest, simulate: false);
             while (finishTask != null && !finishTask.IsCompleted)
             {
                 yield return null;
@@ -147,7 +143,6 @@ namespace Dark.BTRLightkeeperSkipper
                 yield break;
             }
 
-            // Let profile/UI listeners apply the Success status before rebuilding the list.
             yield return null;
             RefreshTasksPanel();
         }
@@ -161,76 +156,26 @@ namespace Dark.BTRLightkeeperSkipper
                 return;
             }
 
-            var showQuests = AccessTools.Method(typeof(TasksPanel), "ShowQuests", [typeof(Func<Quest, bool>)]);
-            if (showQuests == null)
-            {
-                Plugin.Logger.LogWarning("Could not find TasksPanel.ShowQuests for UI refresh.");
-                return;
-            }
-
             Plugin.Logger.LogDebug("Refreshing TasksPanel after quest finish");
-            showQuests.Invoke(panel, [new Func<Quest, bool>(_ => true)]);
+            panel.Show(_ => true);
             QuestObjectiveViewPatch.LastSeenObjectivesBlock = null;
-        }
-
-        private static void ResolveQuestControllerClass()
-        {
-            if (_underlyingQuestControllerType != null)
-            {
-                return;
-            }
-
-            _underlyingQuestControllerType = AccessTools.GetTypesFromAssembly(typeof(AbstractGame).Assembly)
-                .SingleOrDefault(t =>
-                    t.GetEvent(
-                        "OnConditionQuestTimeExpired",
-                        BindingFlags.DeclaredOnly |
-                        BindingFlags.Public |
-                        BindingFlags.Instance
-                    ) != null
-                );
-
-            if (_underlyingQuestControllerType == null)
-            {
-                Plugin.Logger.LogError("Failed to locate ConditionsConnectorsManagerClient");
-                return;
-            }
-
-            Plugin.Logger.LogDebug($"Resolved underlying quest controller type to {_underlyingQuestControllerType.FullName}");
         }
 
         private static void SetConditionCurrentValue(QuestController questController, Quest quest, Condition condition)
         {
-            ResolveQuestControllerClass();
-            if (_underlyingQuestControllerType == null)
+            var conditionController = questController.ConditionsConnectorsManager;
+            if (conditionController == null)
             {
+                Plugin.Logger.LogError($"Failed to locate ConditionsConnectorsManager on {questController.GetType().Name}");
                 return;
             }
 
-            var conditionControllerField = questController.GetType()
-                .GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-                .SingleOrDefault(field =>
-                    field.FieldType.IsGenericType &&
-                    field.FieldType.GetGenericTypeDefinition() == _underlyingQuestControllerType
-                );
-
-            if (conditionControllerField == null)
-            {
-                Plugin.Logger.LogError(
-                    $"Failed to locate {_underlyingQuestControllerType.Name} field on {questController.GetType().Name}");
-                return;
-            }
-
-            var conditionController = conditionControllerField.GetValue(questController);
-            AccessTools.Method(conditionController.GetType(), "SetConditionCurrentValue")?.Invoke(
-                conditionController,
-                [
-                    quest,
-                    EQuestStatus.AvailableForFinish,
-                    condition,
-                    condition.value,
-                    true
-                ]);
+            conditionController.SetConditionCurrentValue(
+                conditionController.Profile,
+                quest,
+                condition,
+                condition.value,
+                true);
         }
     }
 }

@@ -1,28 +1,31 @@
+using System;
 using Dark.BTRLightkeeperSkipper.Patches;
 using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
+using BepInEx.Unity.IL2CPP;
+using BepInEx.Unity.IL2CPP.Configuration;
 using EFT.UI;
-using JetBrains.Annotations;
 using UnityEngine;
 
 namespace Dark.BTRLightkeeperSkipper
 {
     [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
     [BepInDependency("com.terkoiz.skipper", BepInDependency.DependencyFlags.HardDependency)]
-    [BepInDependency("com.SPT.core", "4.1.0")]
+    [BepInDependency("com.sptushonka.core")]
     [BepInProcess("EscapeFromTarkov.exe")]
-    public class Plugin : BaseUnityPlugin
+    public class Plugin : BasePlugin
     {
         public const string PluginGuid = "com.dark.btrlightkeeperskipper";
         public const string PluginName = "Dark-BTRLightkeeperSkipper";
-        public const string PluginVersion = "1.1.0";
+        public const string PluginVersion = "2.0.0";
 
         internal const string SkipButtonName = "BTRLightkeeperSkipper_SkipButton";
         internal const string FinishButtonName = "BTRLightkeeperSkipper_FinishButton";
 
         internal static Plugin Instance { get; private set; }
-        internal new static ManualLogSource Logger { get; private set; }
+        internal static ManualLogSource Logger { get; private set; }
+        internal static BtrSkipperComponent Host { get; private set; }
 
         private const string MainSectionName = "Main";
         internal static ConfigEntry<bool> ModEnabled;
@@ -30,15 +33,16 @@ namespace Dark.BTRLightkeeperSkipper
         internal static ConfigEntry<bool> ShowFinishButton;
         internal static ConfigEntry<KeyboardShortcut> DisplayHotkey;
 
-        [UsedImplicitly]
-        private void Awake()
+        public override void Load()
         {
             Instance = this;
-            Logger = base.Logger;
+            Logger = Log;
             InitConfiguration();
 
             new QuestObjectiveViewPatch().Enable();
             new NotesTaskDescriptionPatch().Enable();
+
+            Host = AddComponent<BtrSkipperComponent>();
         }
 
         private void InitConfiguration()
@@ -68,8 +72,7 @@ namespace Dark.BTRLightkeeperSkipper
                 "When a BTR/Lightkeeper quest is ready to turn in, show a Finish button in the Tasks menu description.");
         }
 
-        [UsedImplicitly]
-        private void Update()
+        internal static void Tick()
         {
             if (!ModEnabled.Value || AlwaysDisplay.Value)
             {
@@ -105,6 +108,18 @@ namespace Dark.BTRLightkeeperSkipper
 
                 button.gameObject.SetActive(setVisibilityTo);
             }
+        }
+    }
+
+    public class BtrSkipperComponent : MonoBehaviour
+    {
+        public BtrSkipperComponent(IntPtr pointer) : base(pointer)
+        {
+        }
+
+        private void Update()
+        {
+            Plugin.Tick();
         }
     }
 }

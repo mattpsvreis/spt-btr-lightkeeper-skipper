@@ -8,8 +8,8 @@ This mod adds Skipper-style **SKIP** buttons (and an optional **FINISH** button)
 
 ## Requirements
 
-- SPT **4.1.x**
-- [Skipper](https://sp-mod.com/mod/1343/skipper) **1.1.5+** (`com.terkoiz.skipper`)
+- SPT **5.0.x**
+- [Skipper](https://sp-mod.com/mod/1343/skipper) **1.1.6+** (`com.terkoiz.skipper`)
 
 ## Install
 
@@ -20,7 +20,7 @@ This mod adds Skipper-style **SKIP** buttons (and an optional **FINISH** button)
 
 1. Open **Character → Tasks**.
 2. Expand a **BTR Driver** or **Lightkeeper** quest.
-3. Hold **Left Control** (configurable in F12) to reveal **SKIP** on each objective — same workflow as Skipper.
+3. Hold **Left Control** (configurable in Configuration Manager) to reveal **SKIP** on each objective — same workflow as Skipper.
 4. When the quest is ready to turn in, a **FINISH** button appears on the description (can be disabled in F12). Confirm it to complete the quest, refresh the Tasks list, and receive rewards in messages.
 
 ## Known limitations

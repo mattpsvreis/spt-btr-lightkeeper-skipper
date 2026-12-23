@@ -3,8 +3,7 @@ using System.Reflection;
 using EFT.Quests;
 using EFT.UI;
 using HarmonyLib;
-using JetBrains.Annotations;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -25,19 +24,20 @@ namespace Dark.BTRLightkeeperSkipper.Patches
 
         [PatchPostfix]
         private static void PatchPostfix(
-            [CanBeNull] DefaultUIButton ____handoverButton,
-            QuestController questController,
-            Condition condition,
+            QuestObjectiveView __instance,
             Quest quest,
-            QuestObjectiveView __instance)
+            Condition condition,
+            QuestController questController)
         {
             if (!Plugin.ModEnabled.Value || quest?.Template == null)
             {
                 return;
             }
 
+            var handoverButton = __instance._handoverButton;
+
             // Always remember trader-screen handover buttons so Tasks-menu rows can clone them.
-            QuestSkipService.CacheButtonTemplate(____handoverButton);
+            QuestSkipService.CacheButtonTemplate(handoverButton);
 
             if (!TraderIds.IsSupported(quest.Template.TraderId))
             {
@@ -45,12 +45,22 @@ namespace Dark.BTRLightkeeperSkipper.Patches
             }
 
             // Skipper already handles trader screens that expose a handover button.
-            if (____handoverButton != null)
+            if (handoverButton != null)
             {
                 return;
             }
 
-            if (__instance.transform.Cast<Transform>().Any(t => t.name == Plugin.SkipButtonName))
+            var alreadyHasSkip = false;
+            for (var i = 0; i < __instance.transform.childCount; i++)
+            {
+                if (__instance.transform.GetChild(i).name == Plugin.SkipButtonName)
+                {
+                    alreadyHasSkip = true;
+                    break;
+                }
+            }
+
+            if (alreadyHasSkip)
             {
                 return;
             }

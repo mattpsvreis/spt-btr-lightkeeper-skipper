@@ -3,7 +3,7 @@ using System.Reflection;
 using EFT.Quests;
 using EFT.UI;
 using HarmonyLib;
-using SPT.Reflection.Patching;
+using SPTushonka.Reflection.Patching;
 using UnityEngine;
 using Object = UnityEngine.Object;
 
@@ -23,13 +23,7 @@ namespace Dark.BTRLightkeeperSkipper.Patches
         [PatchPostfix]
         private static void PatchPostfix(NotesTask __instance)
         {
-            var quest = AccessTools.Field(typeof(NotesTask), "_quest")?.GetValue(__instance) as Quest;
-            var questController =
-                AccessTools.Field(typeof(NotesTask), "_questController")?.GetValue(__instance) as QuestController;
-            var description =
-                AccessTools.Field(typeof(NotesTask), "_taskDescription")?.GetValue(__instance) as NotesTaskDescriptionShort;
-
-            TryInjectFinishButton(description, quest, questController);
+            TryInjectFinishButton(__instance._taskDescription, __instance._quest, __instance._questController);
         }
 
         internal static void TryInjectFinishButton(
